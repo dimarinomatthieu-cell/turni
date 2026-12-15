@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I miei turni</title>
+<meta name="description" content="Carica il PDF del piano turni, scegli il tuo nome e metti i turni nel calendario del telefono. Funziona anche offline.">
+<meta name="theme-color" content="#e3f3fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f2740" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Turni">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div>
+  <img class="logo" src="icons/icon.svg" alt="">
+  <div><h1>I miei turni</h1><p>Piano dei turni → calendario del telefono</p></div>
+</div></header>
+<main>
+  <div class="step"><i>1</i>Chi sei?</div>
+  <input type="text" id="name" placeholder="Cognome Nome, come nel piano" autocomplete="name" aria-label="Il tuo nome come è scritto nel piano">
+  <p class="hint">Scrivilo come compare nella colonna dei nomi. Resta salvato.</p>
+
+  <div class="step"><i>2</i>Il piano dei turni</div>
+  <label class="drop" id="drop" tabindex="0" for="file">
+    <b id="dropT">Carica il PDF del piano</b>
+    <span id="dropS">Lo legge il telefono, il file non viene inviato a nessuno.</span>
+  </label>
+  <input type="file" id="file" accept="application/pdf,.pdf">
+  <div id="status" role="status"></div>
+  <div id="pick" class="hide"><p class="hint">Nomi nel piano: tocca il tuo.</p><div class="names" id="names"></div></div>
+
+  <section id="out" class="hide">
+    <h2 id="outT">Turni</h2>
+    <div id="learn" class="note hide"></div>
+    <div class="sum" id="sum"></div>
+    <div class="row tight"><button class="sec small" id="all">Seleziona tutti</button><button class="sec small" id="future">Solo da oggi</button></div>
+    <p class="hint">Controlla i giorni: puoi correggere il codice. Vanno nel calendario solo i giorni spuntati.</p>
+    <div class="days" id="days"></div>
+    <div class="row">
+      <button id="ics">Aggiungi al calendario</button>
+      <button id="share" class="sec hide">Condividi file .ics</button>
+    </div>
+    <p class="hint">Si apre il file dei turni: su iPhone tocca "Aggiungi tutti", su Android scegli il calendario (Samsung o Google).</p>
+  </section>
+
+  <details id="set">
+    <summary>Impostazioni e codici turno</summary>
+    <label class="f">Titolo degli eventi<input type="text" id="title"></label>
+    <label class="f">Codici<span>Cosa significa ogni codice del piano. I codici senza orario vanno completati una volta.</span></label>
+    <div class="codes" id="codes"></div>
+    <div class="row"><button class="sec" id="addc">Aggiungi codice</button><button id="save">Salva</button><span id="saved"></span></div>
+    <label class="f">Simboli imparati<span>Caselle che hai riconosciuto tu. Tocca × per dimenticarle.</span></label>
+    <div class="learned" id="learned"></div>
+  </details>
+</main>
+<script src="known.js"></script>
+<script src="parse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
