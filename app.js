@@ -218,6 +218,23 @@ document.querySelectorAll("[data-ics]").forEach(b=>b.onclick=()=>(b.dataset.shar
 try{if(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.ics",{type:"text/calendar"})]}))document.querySelectorAll("[data-share]").forEach(b=>b.classList.remove("hide"))}catch(e){}
 
 /* --- avvio --- */
+// turni caricati da un link (#importa=…): per esempio presi dal calendario, prima di avere il PDF
+function importFromHash(){if(!location.hash.startsWith("#importa="))return;
+  try{
+    const b=location.hash.slice(9).replace(/-/g,"+").replace(/_/g,"/"),j=JSON.parse(decodeURIComponent(escape(atob(b))));
+    const ok=s=>typeof s==="string"&&s.length<60;
+    if(!ok(j.who)||!j.days||typeof j.days!=="object")throw 0;
+    for(const c of Array.isArray(j.codes)?j.codes:[])if(ok(c.k)&&["work","day","skip"].includes(c.t)&&!look(c.k))
+      cfg.codes.push(c.t==="work"?{k:c.k,t:"work",s:String(c.s).slice(0,5),e:String(c.e).slice(0,5)}:c.t==="day"?{k:c.k,t:"day",l:String(c.l||"Libero").slice(0,40)}:{k:c.k,t:"skip"});
+    saveCfg();
+    const P=load(K.people,{}),mine=P[j.who]||{};let n=0;
+    for(const[d,c]of Object.entries(j.days))if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&ok(c)){mine[d]=c;n++}
+    P[j.who]=mine;keep(K.people,P);
+    history.replaceState(null,"",location.pathname);renderCfg();
+    st(n+" giorni di turni di "+j.who+" caricati dal link. Matt Run li usa già; il PDF del piano li aggiornerà.");
+  }catch(e){st("Link dei turni non valido.",true)}
+}
+importFromHash();addEventListener("hashchange",importFromHash);
 renderCfg();renderDays();
 if(cur)st("Ultimi turni letti. Carica un nuovo PDF per aggiornarli.");
 // PDF condiviso da un'altra app (Android: Condividi → I miei turni)
