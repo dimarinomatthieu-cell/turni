@@ -231,12 +231,16 @@ function importFromHash(){if(!location.hash.startsWith("#importa="))return;
     for(const[d,c]of Object.entries(j.days))if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&ok(c)){mine[d]=c;n++}
     P[j.who]=mine;keep(K.people,P);
     history.replaceState(null,"",location.pathname);renderCfg();
+    // mostra subito i turni del link (non quelli dell'ultimo PDF)
+    const t=today(),ds=Object.keys(j.days).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    cur={who:j.who,title:"Turni dal link",days:ds.map(d=>({date:d,code:mine[d],edited:false,on:d>=t,sig:null,img:""}))};
+    keep(K.last,stripImgs(cur));renderDays();
     st(n+" giorni di turni di "+j.who+" caricati dal link. Matt Run li usa già; il PDF del piano li aggiornerà.");
   }catch(e){st("Link dei turni non valido.",true)}
 }
-importFromHash();addEventListener("hashchange",importFromHash);
 renderCfg();renderDays();
 if(cur)st("Ultimi turni letti. Carica un nuovo PDF per aggiornarli.");
+importFromHash();addEventListener("hashchange",importFromHash);
 // PDF condiviso da un'altra app (Android: Condividi → I miei turni)
 if(new URLSearchParams(location.search).has("shared")&&"caches"in window){
   caches.open("turni-share").then(async c=>{const r=await c.match("shared.pdf");if(!r)return;const b=await r.blob();await c.delete("shared.pdf");
