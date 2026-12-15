@@ -8,7 +8,7 @@ W("18","07:00","15:30"),W("19","10:45","19:15"),W("20","09:45","18:45"),W("30","
 D("puntino","Libero"),D("due_puntini","Libero"),D("barchetta","Libero"),D("campanella","Libero"),D("orologio","Libero"),
 D("palma","Vacanza"),D("RE","Libero"),D("M","Malattia"),D("I","Giornata informativa"),
 X("RT"),X("FL"),X("vuoto"),...["2","4","7","8","10","11","12","13","14","15","16","17","21","31","32","33","34","35","36","37","38"].map(X)]};
-const K={cfg:"turni-cfg",learn:"turni-learn",last:"turni-last"};
+const K={cfg:"turni-cfg",learn:"turni-learn",last:"turni-last",people:"turni-persone"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WD=["do","lu","ma","me","gi","ve","sa"];
@@ -116,6 +116,8 @@ function showPerson(){
     const unk=[],code=cellCode(best.cells[i],unk),u=unk[0],prev=old.get(d.date);
     return{date:d.date,code:prev&&prev.edited?prev.code:code,edited:!!(prev&&prev.edited),on:prev?prev.on:d.date>=t,sig:u?u.sig:null,img:u&&u.im?cellImg(u.im):""}})};
   keep(K.last,stripImgs(cur));
+  // turni di ogni persona letta, mese dopo mese (letti anche da Matt Run sullo stesso sito)
+  const P=load(K.people,{}),mine=P[cur.who]||{};for(const d of cur.days)mine[d.date]=d.code;P[cur.who]=mine;keep(K.people,P);
   st("Fatto: "+cur.days.length+" giorni letti dal piano.");renderDays();
 }
 const stripImgs=c=>({...c,days:c.days.map(d=>({...d,img:d.code.includes("?")?d.img:""}))});
