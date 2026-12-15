@@ -36,7 +36,7 @@ input[type=text],input[type=time],select{font:16px system-ui,sans-serif;min-heig
 .d input[type=text]{min-height:40px;text-align:center;font-weight:600;padding:0 4px}
 .d .res{font-weight:600}
 .cell{width:40px;height:40px;image-rendering:pixelated;border-radius:4px;display:block}
-.res.off{color:var(--mut);font-weight:400}.res.vac{color:var(--ok)}.res.unk{color:var(--acc)}
+.res.skip{color:var(--mut);font-weight:400}.res.day{color:var(--ok)}.res.unk{color:var(--acc)}
 .d.past{opacity:.5}
 .sum{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0;color:var(--mut)}
 .sum b{color:var(--ink);font:700 22px system-ui,sans-serif;margin-right:4px}
@@ -46,8 +46,10 @@ input[type=text],input[type=time],select{font:16px system-ui,sans-serif;min-heig
 details{margin-top:32px;border-top:2px solid var(--ink);padding-top:6px}
 summary{font:700 20px system-ui,sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .codes{display:grid;gap:8px;margin-top:8px}
-.c{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
-.c select{grid-column:2/4}
+.c{display:grid;grid-template-columns:78px minmax(0,.9fr) minmax(0,1.6fr) 44px;gap:6px;align-items:center}
+.cv{display:flex;gap:6px;align-items:center}
+.cv input[type=time]{padding:0 4px}
+.c select{padding:0 6px}
 .c .x,.learned .x{padding:0;background:var(--zone);color:var(--ink);border:1px solid var(--line);min-width:44px}
 .learned{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .learned div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 8px}

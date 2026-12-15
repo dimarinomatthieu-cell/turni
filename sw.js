@@ -1,6 +1,6 @@
 /* Service worker: l'app si apre anche offline; con la rete prende sempre la versione più nuova.
    Tocca solo le cache che iniziano con "turni-": non disturba altre app sullo stesso sito. */
-const CACHE = 'turni-v1';
+const CACHE = 'turni-v3';
 const SHELL = [
   './', './index.html', './app.js', './parse.js', './known.js', './style.css', './manifest.webmanifest',
   './vendor/pdf.min.js', './vendor/pdf.worker.min.js',

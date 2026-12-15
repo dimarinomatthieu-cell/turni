@@ -1,11 +1,13 @@
 /* I miei turni: legge il PDF del piano nel telefono, trova la riga del nome e crea il file del calendario. */
 {
-const DEF={name:"",title:"Lavoro",codes:[
-{k:"1",t:"work",s:"05:45",e:"14:15"},{k:"3",t:"work",s:"06:30",e:"15:00"},{k:"5",t:"work",s:"06:00",e:"14:30"},
-{k:"6",t:"work",s:"06:30",e:"15:00"},{k:"9",t:"work",s:"07:00",e:"15:30"},{k:"18",t:"work",s:"07:00",e:"15:30"},
-{k:"19",t:"work",s:"10:45",e:"19:15"},{k:"20",t:"work",s:"09:45",e:"18:45"},{k:"30",t:"work",s:"07:00",e:"15:30"},
-{k:"39",t:"work",s:"10:45",e:"19:15"},{k:"puntino",t:"off"},{k:"due_puntini",t:"off"},{k:"barchetta",t:"off"},
-{k:"campanella",t:"off"},{k:"vuoto",t:"off"},{k:"palma",t:"vac"}]};
+// t: "work" turno con orario (s,e) · "day" giorno intero nel calendario (l = nome) · "skip" da saltare
+const W=(k,s,e)=>({k,t:"work",s,e}),D=(k,l)=>({k,t:"day",l}),X=k=>({k,t:"skip"});
+const DEF={v:2,name:"",title:"Lavoro",codes:[
+W("1","05:45","14:15"),W("3","06:30","15:00"),W("5","06:00","14:30"),W("6","06:30","15:00"),W("9","07:00","15:30"),
+W("18","07:00","15:30"),W("19","10:45","19:15"),W("20","09:45","18:45"),W("30","07:00","15:30"),W("39","10:45","19:15"),
+D("puntino","Libero"),D("due_puntini","Libero"),D("barchetta","Libero"),D("campanella","Libero"),D("orologio","Libero"),
+D("palma","Vacanza"),D("RE","Libero"),D("M","Malattia"),D("I","Giornata informativa"),
+X("RT"),X("FL"),X("vuoto"),...["2","4","7","8","10","11","12","13","14","15","16","17","21","31","32","33","34","35","36","37","38"].map(X)]};
 const K={cfg:"turni-cfg",learn:"turni-learn",last:"turni-last"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -19,7 +21,14 @@ const nextDay=s=>{const x=pd(s);x.setDate(x.getDate()+1);return ymd(x)};
 const norm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g,"_");
 const st=(m,err)=>{$("status").textContent=m;$("status").className=err?"err":""};
 
-let cfg=Object.assign(JSON.parse(JSON.stringify(DEF)),load(K.cfg,{}));
+const saved=load(K.cfg,{});
+let cfg=Object.assign(JSON.parse(JSON.stringify(DEF)),saved);
+// impostazioni salvate da una versione precedente: tipi vecchi convertiti e codici nuovi aggiunti
+if(saved.codes&&saved.v!==DEF.v){
+  for(const c of cfg.codes){if(c.t==="off"){c.t="day";c.l="Libero"}else if(c.t==="vac"){c.t="day";c.l="Vacanza"}}
+  for(const d of DEF.codes){const c=cfg.codes.find(x=>norm(x.k)===norm(d.k));if(!c)cfg.codes.push({...d});else if(d.t!=="work"&&norm(d.k)!=="vuoto"&&c.t!=="work")Object.assign(c,d)}
+  cfg.v=DEF.v;keep(K.cfg,cfg);
+}
 let learned=load(K.learn,[]);        // [{c:codice, s:disegno}]
 let plan=null;                        // pagine lette dal PDF
 let cur=load(K.last,null);            // {who, title, days:[{date,code,on,sig,img}]}
@@ -47,17 +56,19 @@ function cellCode(parts,unk){
 const look=k=>cfg.codes.find(c=>norm(c.k)===norm(k));
 function renderCfg(){
   $("name").value=cfg.name;$("title").value=cfg.title;
+  const sel=c=>`<select aria-label="Tipo" data-f="t">${[["work","Turno"],["day","Giorno intero"],["skip","Salta"]].map(([v,t])=>`<option value="${v}"${c.t===v?" selected":""}>${t}</option>`).join("")}</select>`;
   $("codes").innerHTML=cfg.codes.map((c,i)=>`<div class="c" data-i="${i}">
-    <input type="text" aria-label="Codice" value="${esc(c.k)}" data-f="k">
-    ${c.t==="work"?`<input type="time" aria-label="Inizio" value="${esc(c.s)}" data-f="s"><input type="time" aria-label="Fine" value="${esc(c.e)}" data-f="e">`
-      :`<select aria-label="Tipo" data-f="t"><option value="off"${c.t==="off"?" selected":""}>Libero</option><option value="vac"${c.t==="vac"?" selected":""}>Vacanza</option><option value="work">Turno con orario</option></select>`}
+    <input type="text" aria-label="Codice" value="${esc(c.k)}" data-f="k">${sel(c)}
+    <div class="cv">${c.t==="work"?`<input type="time" aria-label="Inizio" value="${esc(c.s)}" data-f="s"><input type="time" aria-label="Fine" value="${esc(c.e)}" data-f="e">`
+      :c.t==="day"?`<input type="text" aria-label="Nome nel calendario" value="${esc(c.l)}" data-f="l">`:`<span class="hint">Non va nel calendario</span>`}</div>
     <button class="x" aria-label="Rimuovi codice">×</button></div>`).join("");
   $("learned").innerHTML=learned.length?learned.map((l,i)=>`<div data-i="${i}">${l.img?`<img class="cell" src="${esc(l.img)}" alt="">`:""}<b>${esc(l.c)}</b><button class="x" aria-label="Dimentica">×</button></div>`).join(""):`<span class="hint">Nessuno.</span>`;
 }
 function readCfg(){
   cfg.name=$("name").value.trim();cfg.title=$("title").value.trim()||"Lavoro";
   document.querySelectorAll(".c").forEach(r=>{const c=cfg.codes[r.dataset.i];r.querySelectorAll("[data-f]").forEach(el=>{
-    if(el.dataset.f==="t"&&el.value==="work"){c.t="work";c.s=c.s||"07:00";c.e=c.e||"15:30"}else c[el.dataset.f]=el.value.trim()})});
+    c[el.dataset.f]=el.value.trim()});
+    if(c.t==="work"){c.s=c.s||"07:00";c.e=c.e||"15:30"}else if(c.t==="day")c.l=c.l||"Libero"});
 }
 const saveCfg=()=>keep(K.cfg,cfg);
 $("codes").addEventListener("click",e=>{if(e.target.classList.contains("x")){readCfg();cfg.codes.splice(e.target.closest(".c").dataset.i,1);saveCfg();renderCfg();renderDays()}});
@@ -119,34 +130,39 @@ function resolve(code){
   const whole=look(code);if(whole)return kind(whole);
   const parts=String(code).split("+").map(s=>s.trim()).filter(Boolean),r=parts.map(p=>look(p));
   if(!parts.length||parts.includes("?"))return{cls:"unk",txt:"Simbolo da riconoscere"};
+  // casella divisa (es. FL + puntino): conta prima il turno, poi il giorno intero
   const w=r.find(c=>c&&c.t==="work");if(w)return kind(w);
-  if(r.some(c=>c&&c.t==="vac"))return{cls:"vac",txt:"Vacanza"};
-  if(r.every(c=>c&&c.t==="off"))return{cls:"off",txt:"Libero"};
-  return{cls:"unk",txt:"Codice senza orario"};
+  const d=r.find(c=>c&&c.t==="day");if(d)return kind(d);
+  if(r.every(c=>c&&c.t==="skip"))return kind(r[0]);
+  return{cls:"unk",txt:"Codice da impostare"};
 }
-function kind(c){if(c.t==="off")return{cls:"off",txt:"Libero"};if(c.t==="vac")return{cls:"vac",txt:"Vacanza"};
-  if(!c.s||!c.e)return{cls:"unk",txt:"Codice senza orario"};return{cls:"",txt:c.s+"–"+c.e,c}}
+function kind(c){
+  if(c.t==="skip")return{cls:"skip",txt:"Saltato"};
+  if(c.t==="day")return{cls:"day",txt:c.l||"Libero",l:c.l||"Libero"};
+  if(!c.s||!c.e)return{cls:"unk",txt:"Codice da impostare"};
+  return{cls:"",txt:c.s+"–"+c.e,c};
+}
 
 function renderDays(){
   if(!cur||!cur.days.length){$("out").classList.add("hide");return}
-  const t=today();let w=0,o=0,v=0,u=0;
+  const t=today();let w=0,o=0,u=0;
   $("outT").textContent="Turni di "+cur.who;
   $("days").innerHTML=cur.days.map((d,i)=>{const r=resolve(d.code),dt=pd(d.date);
-    if(d.on){if(r.cls==="unk")u++;else if(r.cls==="off")o++;else if(r.cls==="vac")v++;else w++}
+    if(d.on){if(r.cls==="unk")u++;else if(r.cls==="day")o++;else if(r.cls==="")w++}
     return`<div class="d${d.date<t?" past":""}" data-i="${i}">
       <input type="checkbox" aria-label="Includi ${esc(d.date)}"${d.on?" checked":""}>
       <span class="dt">${WD[dt.getDay()]} ${dt.getDate()}.${dt.getMonth()+1}<small>${d.date<t?"passato":""}</small></span>
       ${d.img?`<img class="cell" src="${esc(d.img)}" alt="Casella del piano">`:"<span></span>"}
       <input type="text" aria-label="Codice del ${esc(d.date)}" value="${esc(d.code)}">
       <span class="res ${r.cls}">${esc(r.txt)}</span></div>`}).join("");
-  $("sum").innerHTML=`<span><b>${w}</b>turni</span><span><b>${o}</b>liberi</span><span><b>${v}</b>vacanza</span>`+(u?`<span style="color:var(--acc)"><b style="color:var(--acc)">${u}</b>da sistemare</span>`:"");
+  $("sum").innerHTML=`<span><b>${w}</b>turni</span><span><b>${o}</b>liberi e altri giorni</span>`+(u?`<span style="color:var(--acc)"><b style="color:var(--acc)">${u}</b>da impostare</span>`:"");
   renderLearn();$("out").classList.remove("hide");
 }
 // simboli mai visti: chiedi una volta che codice sono
 function renderLearn(){
   const seen=new Map();for(const d of cur.days)if(d.code.includes("?")&&d.sig&&!seen.has(d.sig))seen.set(d.sig,d.img);
   if(!seen.size){$("learn").classList.add("hide");return}
-  $("learn").innerHTML=`<b>Caselle nuove</b><p class="hint" style="margin:2px 0 0">Scrivi che codice è (es. 7, FL, puntino). Lo ricorderò per le prossime volte.</p>`+
+  $("learn").innerHTML=`<b>Caselle nuove</b><p class="hint" style="margin:2px 0 0">Scrivi che codice è (es. 7, FL, puntino, orologio). Lo ricorderò per le prossime volte.</p>`+
     [...seen].map(([s,img],i)=>`<div class="lq" data-s="${i}">${img?`<img class="cell" src="${esc(img)}" alt="Casella sconosciuta">`:"<span></span>"}<input type="text" aria-label="Codice di questa casella"><button type="button">Ok</button></div>`).join("");
   $("learn").dataset.sigs=JSON.stringify([...seen.keys()]);$("learn").classList.remove("hide");
 }
@@ -163,16 +179,17 @@ $("all").onclick=()=>{const on=!cur.days.every(d=>d.on);cur.days.forEach(d=>d.on
 $("future").onclick=()=>{const t=today();cur.days.forEach(d=>d.on=d.date>=t);keep(K.last,stripImgs(cur));renderDays()};
 
 /* --- calendario (.ics) --- */
+// i giorni con codici da impostare non bloccano: vengono saltati e segnalati
+const skipped=r=>r.skip?" "+r.skip+(r.skip===1?" giorno con codice da impostare saltato.":" giorni con codici da impostare saltati."):"";
 function buildIcs(){
   readCfg();const out=[],bad=[];
   for(const d of cur.days){if(!d.on)continue;const r=resolve(d.code);
-    if(r.cls==="unk"){bad.push(d.date);continue}if(r.cls==="off")continue;
-    if(r.cls==="vac"){out.push({date:d.date,allDay:true,summary:"Vacanza"});continue}
+    if(r.cls==="unk"){bad.push(d.date);continue}if(r.cls==="skip")continue;
+    if(r.cls==="day"){out.push({date:d.date,allDay:true,summary:r.l});continue}
     const end=r.c.e<=r.c.s?nextDay(d.date):d.date;
     out.push({date:d.date,start:d.date+"T"+r.c.s,end:end+"T"+r.c.e,summary:cfg.title+" · turno "+d.code});
   }
-  if(bad.length)return{err:"Prima sistema i giorni da sistemare ("+bad.length+") o togli la spunta."};
-  if(!out.length)return{err:"Nessun turno da mettere nel calendario."};
+  if(!out.length)return{err:bad.length?"Nessun giorno da inserire: completa i codici in Impostazioni.":"Nessun turno da mettere nel calendario."};
   const f=s=>s.replace(/[-:]/g,""),now=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",who=norm(cur.who);
   const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//I miei turni//IT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Turni",
   "BEGIN:VTIMEZONE","TZID:Europe/Zurich","BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT",
@@ -182,15 +199,15 @@ function buildIcs(){
     else L.push("DTSTART;TZID=Europe/Zurich:"+f(ev.start)+"00","DTEND;TZID=Europe/Zurich:"+f(ev.end)+"00");
     L.push("END:VEVENT")}
   L.push("END:VCALENDAR");
-  return{name:"turni-"+out[0].date.slice(0,7)+".ics",text:L.join("\r\n"),n:out.length};
+  return{name:"turni-"+out[0].date.slice(0,7)+".ics",text:L.join("\r\n"),n:out.length,skip:bad.length};
 }
 $("ics").onclick=()=>{const r=buildIcs();if(r.err){st(r.err,true);return}
   const url=URL.createObjectURL(new Blob([r.text],{type:"text/calendar"})),a=document.createElement("a");
   a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  st(r.n+" eventi nel file "+r.name+". Aprilo per aggiungerli al calendario.")};
+  st(r.n+" eventi nel file "+r.name+". Aprilo per aggiungerli al calendario."+skipped(r))};
 $("share").onclick=async()=>{const r=buildIcs();if(r.err){st(r.err,true);return}
   const file=new File([r.text],r.name,{type:"text/calendar"});
-  try{await navigator.share({files:[file],title:"Turni"});st("File dei turni condiviso.")}catch(e){if(e&&e.name!=="AbortError")st("Condivisione non riuscita: usa Aggiungi al calendario.",true)}};
+  try{await navigator.share({files:[file],title:"Turni"});st("File dei turni condiviso."+skipped(r))}catch(e){if(e&&e.name!=="AbortError")st("Condivisione non riuscita: usa Aggiungi al calendario.",true)}};
 try{if(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.ics",{type:"text/calendar"})]}))$("share").classList.remove("hide")}catch(e){}
 
 /* --- avvio --- */
