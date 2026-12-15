@@ -29,6 +29,7 @@ if(saved.codes&&saved.v!==DEF.v){
   for(const d of DEF.codes){const c=cfg.codes.find(x=>norm(x.k)===norm(d.k));if(!c)cfg.codes.push({...d});else if(d.t!=="work"&&norm(d.k)!=="vuoto"&&c.t!=="work")Object.assign(c,d)}
   cfg.v=DEF.v;keep(K.cfg,cfg);
 }
+keep(K.cfg,cfg); // sempre salvata: anche Matt Run (stesso sito) legge orari e codici da qui
 let learned=load(K.learn,[]);        // [{c:codice, s:disegno}]
 let plan=null;                        // pagine lette dal PDF
 let cur=load(K.last,null);            // {who, title, days:[{date,code,on,sig,img}]}
