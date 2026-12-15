@@ -232,10 +232,10 @@ function importFromHash(){if(!location.hash.startsWith("#importa="))return;
     P[j.who]=mine;keep(K.people,P);
     history.replaceState(null,"",location.pathname);renderCfg();
     // mostra subito i turni del link (non quelli dell'ultimo PDF)
-    const t=today(),ds=Object.keys(j.days).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    const t=today(),first=Object.keys(j.days).sort()[0],ds=Object.keys(mine).filter(d=>d>=first).sort();
     cur={who:j.who,title:"Turni dal link",days:ds.map(d=>({date:d,code:mine[d],edited:false,on:d>=t,sig:null,img:""}))};
     keep(K.last,stripImgs(cur));renderDays();
-    st(n+" giorni di turni di "+j.who+" caricati dal link. Matt Run li usa già; il PDF del piano li aggiornerà.");
+    st(n+(n===1?" giorno":" giorni")+" di turni di "+j.who+" caricati dal link. Matt Run li usa già; il PDF del piano li aggiornerà.");
   }catch(e){st("Link dei turni non valido.",true)}
 }
 renderCfg();renderDays();
