@@ -181,34 +181,38 @@ $("future").onclick=()=>{const t=today();cur.days.forEach(d=>d.on=d.date>=t);kee
 /* --- calendario (.ics) --- */
 // i giorni con codici da impostare non bloccano: vengono saltati e segnalati
 const skipped=r=>r.skip?" "+r.skip+(r.skip===1?" giorno con codice da impostare saltato.":" giorni con codici da impostare saltati."):"";
-function buildIcs(){
-  readCfg();const out=[],bad=[];
+// due file separati, da importare in due calendari: lavoro (verde) e liberi/vacanze (giallo)
+const KINDS={work:{name:"lavoro",cal:"Turni lavoro",color:"green",label:"turni di lavoro"},free:{name:"liberi",cal:"Turni liberi",color:"gold",label:"giorni liberi e vacanze"}};
+function buildIcs(kind){
+  readCfg();const K2=KINDS[kind];let out=[];const bad=[];
   for(const d of cur.days){if(!d.on)continue;const r=resolve(d.code);
     if(r.cls==="unk"){bad.push(d.date);continue}if(r.cls==="skip")continue;
     if(r.cls==="day"){out.push({date:d.date,allDay:true,summary:r.l});continue}
     const end=r.c.e<=r.c.s?nextDay(d.date):d.date;
     out.push({date:d.date,start:d.date+"T"+r.c.s,end:end+"T"+r.c.e,summary:cfg.title+" · turno "+d.code});
   }
-  if(!out.length)return{err:bad.length?"Nessun giorno da inserire: completa i codici in Impostazioni.":"Nessun turno da mettere nel calendario."};
+  out=out.filter(ev=>kind==="free"?ev.allDay:!ev.allDay);
+  if(!out.length)return{err:"Nessun giorno tra i "+K2.label+" selezionati."};
   const f=s=>s.replace(/[-:]/g,""),now=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",who=norm(cur.who);
-  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//I miei turni//IT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Turni",
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//I miei turni//IT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:"+K2.cal,"COLOR:"+K2.color,
   "BEGIN:VTIMEZONE","TZID:Europe/Zurich","BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT",
   "BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD","END:VTIMEZONE"];
-  for(const ev of out){L.push("BEGIN:VEVENT","UID:turni-"+ev.date+"-"+who+"@miei-turni","DTSTAMP:"+now,"SUMMARY:"+ev.summary.replace(/[\\,;]/g," "));
+  for(const ev of out){L.push("BEGIN:VEVENT","UID:turni-"+ev.date+"-"+who+"@miei-turni","DTSTAMP:"+now,"SUMMARY:"+ev.summary.replace(/[\\,;]/g," "),"COLOR:"+K2.color);
     if(ev.allDay)L.push("DTSTART;VALUE=DATE:"+f(ev.date),"DTEND;VALUE=DATE:"+f(nextDay(ev.date)),"TRANSP:TRANSPARENT");
     else L.push("DTSTART;TZID=Europe/Zurich:"+f(ev.start)+"00","DTEND;TZID=Europe/Zurich:"+f(ev.end)+"00");
     L.push("END:VEVENT")}
   L.push("END:VCALENDAR");
-  return{name:"turni-"+out[0].date.slice(0,7)+".ics",text:L.join("\r\n"),n:out.length,skip:bad.length};
+  return{name:"turni-"+K2.name+"-"+out[0].date.slice(0,7)+".ics",text:L.join("\r\n"),n:out.length,skip:bad.length};
 }
-$("ics").onclick=()=>{const r=buildIcs();if(r.err){st(r.err,true);return}
+function download(kind){const r=buildIcs(kind);if(r.err){st(r.err,true);return}
   const url=URL.createObjectURL(new Blob([r.text],{type:"text/calendar"})),a=document.createElement("a");
   a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  st(r.n+" eventi nel file "+r.name+". Aprilo per aggiungerli al calendario."+skipped(r))};
-$("share").onclick=async()=>{const r=buildIcs();if(r.err){st(r.err,true);return}
+  st(r.n+" "+KINDS[kind].label+" nel file "+r.name+". Aprilo e scegli il calendario "+(kind==="work"?"verde":"giallo")+"."+(kind==="work"?skipped(r):""))}
+async function share(kind){const r=buildIcs(kind);if(r.err){st(r.err,true);return}
   const file=new File([r.text],r.name,{type:"text/calendar"});
-  try{await navigator.share({files:[file],title:"Turni"});st("File dei turni condiviso."+skipped(r))}catch(e){if(e&&e.name!=="AbortError")st("Condivisione non riuscita: usa Aggiungi al calendario.",true)}};
-try{if(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.ics",{type:"text/calendar"})]}))$("share").classList.remove("hide")}catch(e){}
+  try{await navigator.share({files:[file],title:KINDS[kind].cal});st("File condiviso: "+KINDS[kind].label+"."+(kind==="work"?skipped(r):""))}catch(e){if(e&&e.name!=="AbortError")st("Condivisione non riuscita: usa il pulsante colorato.",true)}}
+document.querySelectorAll("[data-ics]").forEach(b=>b.onclick=()=>(b.dataset.share?share:download)(b.dataset.ics));
+try{if(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.ics",{type:"text/calendar"})]}))document.querySelectorAll("[data-share]").forEach(b=>b.classList.remove("hide"))}catch(e){}
 
 /* --- avvio --- */
 renderCfg();renderDays();

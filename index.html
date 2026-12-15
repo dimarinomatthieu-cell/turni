@@ -39,11 +39,11 @@
     <div class="row tight"><button class="sec small" id="all">Seleziona tutti</button><button class="sec small" id="future">Solo da oggi</button></div>
     <p class="hint">Controlla i giorni: puoi correggere il codice. Vanno nel calendario solo i giorni spuntati; i codici da saltare non vanno nel calendario.</p>
     <div class="days" id="days"></div>
-    <div class="row">
-      <button id="ics">Aggiungi al calendario</button>
-      <button id="share" class="sec hide">Condividi file .ics</button>
-    </div>
-    <p class="hint">Si apre il file dei turni: su iPhone tocca "Aggiungi tutti", su Android scegli il calendario (Samsung o Google).</p>
+    <h2>Nel calendario</h2>
+    <p class="hint" style="margin-top:0">Due file separati, così i turni e i liberi hanno colori diversi.</p>
+    <div class="row"><button class="icsw" data-ics="work">Turni di lavoro</button><button class="sec hide" data-ics="work" data-share="1">Condividi</button></div>
+    <div class="row"><button class="icsf" data-ics="free">Liberi e vacanze</button><button class="sec hide" data-ics="free" data-share="1">Condividi</button></div>
+    <p class="hint">Apri il file e scegli il calendario: i turni in quello <b>verde</b>, i liberi in quello <b>giallo</b>. La prima volta crea un calendario giallo chiamato "Liberi" (Calendario Samsung: ☰ → Gestisci calendari → +). Su iPhone tocca "Aggiungi tutti" e scegli il calendario.</p>
   </section>
 
   <details id="set">
