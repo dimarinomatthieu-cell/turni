@@ -63,3 +63,7 @@ label.f span{display:block;font-weight:400;color:var(--mut);font-size:14px}
 .icsw::before,.icsf::before{content:"";width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.85}
 .d .dt{white-space:nowrap}
 .d input[type=text]{font-size:14px}
+.carica{display:block;width:100%;padding:18px;font-size:19px;font-weight:700;border-radius:16px;background:#1f8a4c;color:#fff;border:0;box-shadow:0 4px 14px rgba(31,138,76,.3)}
+.carica.due{background:#f5c518;color:#1d1a05;box-shadow:0 4px 14px rgba(245,197,24,.35)}
+.carica.fatto{background:#e8f1f8;color:#1b4b6b;box-shadow:none}
+.altri{margin-top:14px}.altri summary{cursor:pointer;color:#5b7387;font-size:14px;padding:6px 0}

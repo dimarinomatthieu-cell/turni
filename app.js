@@ -121,7 +121,7 @@ function showPerson(){
   keep(K.last,stripImgs(cur));
   // turni di ogni persona letta, mese dopo mese (letti anche da Matt Run sullo stesso sito)
   const P=load(K.people,{}),mine=P[cur.who]||{};for(const d of cur.days)mine[d.date]=d.code;P[cur.who]=mine;keep(K.people,P);
-  st("Fatto: "+cur.days.length+" giorni letti dal piano.");renderDays();
+  st("Fatto: "+cur.days.length+" giorni letti dal piano. Ora tocca «Carica nel calendario» qui sotto.");passo=0;if($("carica"))caricaLabel();renderDays();
 }
 const stripImgs=c=>({...c,days:c.days.map(d=>({...d,img:d.code.includes("?")?d.img:""}))});
 function showNames(rows){
@@ -220,6 +220,17 @@ async function share(kind){const r=buildIcs(kind);if(r.err){st(r.err,true);retur
 document.querySelectorAll("[data-ics]").forEach(b=>b.onclick=()=>(b.dataset.share?share:download)(b.dataset.ics));
 try{if(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.ics",{type:"text/calendar"})]}))document.querySelectorAll("[data-share]").forEach(b=>b.classList.remove("hide"))}catch(e){}
 
+// un solo pulsante: primo tocco i turni, secondo tocco i liberi
+let passo=0;const canSh=()=>{try{return!!(navigator.canShare&&navigator.canShare({files:[new File(["x"],"t.ics",{type:"text/calendar"})]}))}catch(e){return false}};
+function caricaLabel(){const b=$("carica");b.classList.toggle("due",passo===1);b.classList.toggle("fatto",passo===2);
+  b.textContent=passo===0?"📅 Carica nel calendario":passo===1?"📅 Ora carica i giorni liberi":"✓ Fatto · carica di nuovo"}
+$("carica").onclick=async()=>{const kind=passo===1?"free":"work";const r=buildIcs(kind);
+  if(r.err){st(r.err,true);if(kind==="work"){passo=1;caricaLabel()}else{passo=2;caricaLabel()}return}
+  if(canSh()){try{await navigator.share({files:[new File([r.text],r.name,{type:"text/calendar"})],title:KINDS[kind].cal})}
+    catch(e){if(e&&e.name==="AbortError"){st("Annullato: tocca di nuovo il pulsante.",true);return}download(kind)}}
+  else download(kind);
+  st((kind==="work"?"Turni di lavoro":"Giorni liberi")+": "+r.n+" giorni inviati al calendario."+(kind==="work"?skipped(r)+" Ora tocca di nuovo il pulsante per i giorni liberi.":" Finito!"));
+  passo=passo===0?1:2;caricaLabel()};
 /* --- avvio --- */
 // turni caricati da un link (#importa=…): per esempio presi dal calendario, prima di avere il PDF
 function importFromHash(){if(!location.hash.startsWith("#importa="))return;
