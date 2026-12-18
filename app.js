@@ -90,11 +90,14 @@ function pdfLib(){
 }
 async function openPdf(file){
   if(!file)return;
-  if(!(file.type==="application/pdf"||/\.pdf$/i.test(file.name||""))){st("Serve il PDF del piano turni.",true);return}
+  // il telefono a volte passa il file senza nome né tipo (WhatsApp, Drive…): si guarda il contenuto
+  let data;try{data=new Uint8Array(await file.arrayBuffer())}catch(e){st("Non riesco ad aprire il file. Salvalo prima nel telefono (Download) e riprova.",true);return}
+  const head=new TextDecoder("latin1").decode(data.subarray(0,1024));
+  if(!head.includes("%PDF")){st("Questo file non è un PDF. Serve il PDF del piano turni.",true);return}
   st("Leggo il piano…");$("pick").classList.add("hide");
   try{
     const lib=await pdfLib();
-    plan=await TurniPDF.parsePlan(lib,new Uint8Array(await file.arrayBuffer()));
+    plan=await TurniPDF.parsePlan(lib,data);
     if(!plan.length||!plan.some(p=>p.rows.length)){plan=null;st("In questo PDF non trovo la griglia dei turni.",true);return}
     $("dropT").textContent="Piano caricato";$("dropS").textContent=(plan[0].title||"")+" · tocca per cambiarlo";
     showPerson();
